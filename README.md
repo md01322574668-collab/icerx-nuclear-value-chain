@@ -1,0 +1,74 @@
+# icerx · U.S. Nuclear Generation Monitor
+
+An installable CLI and a FastAPI service for comparing U.S. monthly and annual
+civil nuclear **net generation** with all-sector electricity generation.
+The service exposes the underlying observation vintage so a researcher can
+align recurring reports to the correct EIA download and audit revisions.
+It requires no EIA API key, registration, billing or database server.
+
+## Install and use
+
+Linux, Python 3.11–3.13. From the repository root:
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+nuclear-value-chain --years 5 --json
+nuclear-value-chain --start 2024-01 --end 2024-12 --months 12 > nuclear-2024.csv
+uvicorn nuclear_api:app --host 127.0.0.1 --port 8000
+curl --fail-with-body 'http://127.0.0.1:8000/v1/generation?grain=annual&limit=5'
+```
+
+The CLI still runs with `python -m nuclear_value_chain` after installing
+dependencies. JSON embeds provenance; in CSV mode stdout is pure CSV and
+provenance goes to stderr. Exit 2 means rejected input or unavailable data.
+The API provides interactive documentation at `/docs` and a schema at
+`/openapi.json`. `/health` checks the service process, not the upstream.
+Invalid queries return 422. If data are unavailable without a usable cache, the
+generation endpoint returns 503. A valid date range with no data returns an
+empty result and provenance.
+
+## Real application: fixed-window electricity-mix monitoring
+
+Use `--years 5 --start 2021-01 --end 2025-12` to assemble five comparable calendar
+years for a grid or sector report. Output separates generation (TWh), share
+(percent of all-sector output), year-over-year generation (percent), and change
+in share (percentage points). Selecting a period does not drop out-of-range
+historical values needed for a year-over-year comparison.
+
+In the edition checked December 20, 2026, annual U.S. civilian nuclear net
+generation rose from 781.865 TWh in 2024 to 784.781 TWh in 2025, while its
+share of all-sector generation fell from 18.146% to 17.717%. The divergence
+is why this tool reports the numerator, denominator, and share separately.
+EIA can subsequently revise these values.
+
+For equivalent automatic collection use an HTTP GET to `/v1/generation` with
+`grain=annual&limit=5&start=2021-01&end=2025-12` and store the returned source
+hash next to your output. A change to a prior year on a new source hash is a
+candidate revision, not evidence of an operational or causal event.
+
+## Provenance and offline operation
+
+- Upstream: [EIA Monthly Energy Review 7.2a](https://www.eia.gov/totalenergy/data/browser/?tbl=T07.02A).
+- Validated responses are replaced atomically in an SQLite cache. It is fresh
+  for six hours by default and can be used for up to seven days when the
+  upstream returns an error or invalid data. In that case the response is
+  explicitly marked `stale-cache`. Use `--refresh` to check upstream immediately.
+- `--offline` makes no network requests and can intentionally read an older
+  validated edition regardless of age. The mode is `offline-cache`.
+  `--snapshot path.csv` reads an archived EIA CSV without network or cache.
+  Snapshots are labeled and not assigned a fabricated download time.
+- Cache location: `$ICERX_NUCLEAR_CACHE`, otherwise
+  `$XDG_CACHE_HOME/icerx/nuclear-v1.sqlite` or `~/.cache/icerx/nuclear-v1.sqlite`.
+  Set `--cache /path/to/edition.sqlite` for an individual CLI invocation.
+- This does not infer facility events, capacity factors, operating or security
+  conditions, supply disruptions or market prices. See [DATA.md](DATA.md).
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Source adapter, analytics, HTTP routes
+and CLI are separate modules. The package remains lightweight; no proprietary
+runtime, background scheduler, telemetry, or paid API is required.
+
+Maintainer: **Charlotte Taylor** · source code released under the MIT License.

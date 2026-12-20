@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nuclear-value-chain"
+version = "1.0.0"
+description = "National U.S. nuclear net-generation monitor and reproducible EIA analytics API"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{name = "Charlotte Taylor"}]
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2.10,<3", "httpx[socks]>=0.27,<1", "uvicorn>=0.32,<1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+nuclear-value-chain = "nuclear_value_chain:main"
+
+[tool.setuptools]
+py-modules = ["nuclear_value_chain", "nuclear_api", "eia_provider", "nuclear_service"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+pythonpath = ["."]
+norecursedirs = ["tests/fixtures", "build", ".venv"]
