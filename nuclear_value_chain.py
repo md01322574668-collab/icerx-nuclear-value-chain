@@ -23,6 +23,9 @@ def main() -> None:
     periods = parser.add_mutually_exclusive_group()
     periods.add_argument("--months", type=int, metavar="N", help="up to N joined monthly observations")
     periods.add_argument("--years", type=int, metavar="N", help="up to N complete annual observations")
+    periods.add_argument("--ytd", type=int, metavar="N", help="compare up to N years over matching months")
+    parser.add_argument("--through-month", type=int, metavar="1-12",
+                        help="include January through this month in each --ytd year")
     parser.add_argument("--start", metavar="YYYY-MM")
     parser.add_argument("--end", metavar="YYYY-MM")
     parser.add_argument("--json", action="store_true", help="write structured JSON with provenance")
@@ -33,10 +36,14 @@ def main() -> None:
     mode.add_argument("--snapshot", type=Path, help="read a trusted local copy of EIA's CSV; no network")
     args = parser.parse_args()
     try:
-        grain = "annual" if args.years is not None else "monthly"
-        limit = args.years if grain == "annual" else args.months
+        if args.ytd is not None:
+            grain, limit = "ytd", args.ytd
+        elif args.years is not None:
+            grain, limit = "annual", args.years
+        else:
+            grain, limit = "monthly", args.months
         query = Query(grain=grain, limit=limit if limit is not None else 12,
-                      start=args.start, end=args.end)
+                      start=args.start, end=args.end, through_month=args.through_month)
         edition = EIAProvider(args.cache).get(offline=args.offline, refresh=args.refresh,
                                                 snapshot=args.snapshot)
         report = run_query(edition, query)

@@ -11,15 +11,19 @@ from eia_provider import PAGE, URL, Edition
 
 class Query(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    grain: Literal["monthly", "annual"] = "monthly"
+    grain: Literal["monthly", "annual", "ytd"] = "monthly"
     limit: int = Field(12, ge=1, le=600)
     start: str | None = Field(None, pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
     end: str | None = Field(None, pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
+
+    through_month: int | None = Field(None, ge=1, le=12)
 
     @model_validator(mode="after")
     def interval(self):
         if self.start and self.end and self.start > self.end:
             raise ValueError("start must not follow end")
+        if self.through_month is not None and self.grain != "ytd":
+            raise ValueError("through_month is valid only with grain=ytd")
         return self
 
 
@@ -47,7 +51,7 @@ class Observation(BaseModel):
 
 class GenerationReport(BaseModel):
     geography: Literal["United States"] = "United States"
-    grain: Literal["monthly", "annual"]
+    grain: Literal["monthly", "annual", "ytd"]
     source: Provenance
     observations: list[Observation]
 
@@ -83,16 +87,23 @@ def run_query(edition: Edition, query: Query) -> GenerationReport:
                                        values.get(("NUETPUS", prior)),
                                        observed.get(prior, (0, None))[1]))
     else:
+        # All years use the same calendar-month cutoff, so a partial current
+        # year is never compared to a full prior year. Date filters constrain
+        # returned periods, not the baseline needed for prior-year arithmetic.
+        through = 12 if query.grain == "annual" else (
+            query.through_month or int(min(end, joined[-1])[4:])
+        )
         years: dict[str, tuple[float, float]] = {}
         for year in sorted({t[:4] for t in joined}):
-            months = [observed.get(f"{year}{m:02d}") for m in range(1, 13)]
+            months = [observed.get(f"{year}{m:02d}") for m in range(1, through + 1)]
             if all(p is not None for p in months):
                 years[year] = (sum(p[0] for p in months if p),
                                sum(p[1] for p in months if p))
         for year, (n, total) in years.items():
-            if start <= f"{year}01" and f"{year}12" <= end:
+            if start <= f"{year}01" and f"{year}{through:02d}" <= end:
                 prev_n, prev_total = years.get(str(int(year) - 1), (None, None))
-                out.append(observation(year, n, total, 12, prev_n, prev_total))
+                period = year if query.grain == "annual" else f"{year}-{through:02d}"
+                out.append(observation(period, n, total, through, prev_n, prev_total))
     return GenerationReport(
         grain=query.grain,
         source=Provenance(mode=edition.mode, sha256=edition.digest,

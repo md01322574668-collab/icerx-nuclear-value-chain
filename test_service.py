@@ -82,3 +82,37 @@ def test_api_source_outage_is_503(tmp_path):
         lambda _: httpx.Response(503)))
     with TestClient(create_app(p)) as client:
         assert client.get("/v1/generation").status_code == 503
+
+
+def test_ytd_uses_one_cutoff_and_full_periods():
+    edition = parse(DATA, "snapshot")
+    report = run_query(edition, Query(grain="ytd"))
+    assert report.grain == "ytd"
+    assert [r.period for r in report.observations] == ["2023-11", "2024-11", "2025-11"]
+    assert report.observations[-1].months_in_period == 11
+    assert report.observations[-1].nuclear_twh == 770
+    assert report.observations[-1].nuclear_yoy_pct == 16.667
+    pinned = run_query(edition, Query(grain="ytd", through_month=8, start="2024-01",
+                                     end="2025-07"))
+    assert [r.period for r in pinned.observations] == ["2024-08"]
+    assert pinned.observations[0].nuclear_yoy_pct == 20
+
+
+def test_ytd_gaps_do_not_fabricate_a_comparator():
+    gap = DATA.replace(f"ELETPUS,202412,300000,{UNIT}\n".encode(), b"").replace(
+        f"ELETPUS,202410,300000,{UNIT}\n".encode(), b"")
+    rows = run_query(parse(gap, "snapshot"), Query(grain="ytd", through_month=10)).observations
+    assert [r.period for r in rows] == ["2023-10", "2025-10"]
+    assert rows[-1].nuclear_yoy_pct is None
+    assert rows[-1].share_yoy_percentage_points is None
+
+
+def test_api_ytd_and_cutoff_validation(tmp_path):
+    p = EIAProvider(tmp_path / "cache.sqlite", transport=httpx.MockTransport(
+        lambda _: httpx.Response(200, content=DATA)))
+    with TestClient(create_app(p)) as client:
+        r = client.get("/v1/generation?grain=ytd&limit=1&through_month=8")
+        assert r.status_code == 200
+        assert r.json()["observations"][0]["period"] == "2025-08"
+        assert client.get("/v1/generation?grain=ytd&through_month=13").status_code == 422
+        assert client.get("/v1/generation?grain=annual&through_month=8").status_code == 422

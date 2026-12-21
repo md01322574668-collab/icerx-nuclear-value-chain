@@ -1,6 +1,6 @@
 # icerx · U.S. Nuclear Generation Monitor
 
-An installable CLI and a FastAPI service for comparing U.S. monthly and annual
+An installable CLI and a FastAPI service for comparing U.S. monthly, annual and year-to-date
 civil nuclear **net generation** with all-sector electricity generation.
 The service exposes the underlying observation vintage so a researcher can
 align recurring reports to the correct EIA download and audit revisions.
@@ -15,6 +15,7 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install .
 nuclear-value-chain --years 5 --json
+nuclear-value-chain --ytd 3 --through-month 8 --json
 nuclear-value-chain --start 2024-01 --end 2024-12 --months 12 > nuclear-2024.csv
 uvicorn nuclear_api:app --host 127.0.0.1 --port 8000
 curl --fail-with-body 'http://127.0.0.1:8000/v1/generation?grain=annual&limit=5'
@@ -47,6 +48,19 @@ For equivalent automatic collection use an HTTP GET to `/v1/generation` with
 `grain=annual&limit=5&start=2021-01&end=2025-12` and store the returned source
 hash next to your output. A change to a prior year on a new source hash is a
 candidate revision, not evidence of an operational or causal event.
+
+## Compare a partial year with like periods
+
+Use `--ytd 3` (API: `grain=ytd&limit=3`) to compare January through the same
+month in each year. The default cutoff is the month of the latest joined EIA
+observation or the `--end` month if that boundary is earlier. Pass
+`--through-month 8` (API: `through_month=8`) to pin an August cutoff irrespective
+of later data releases. Every row requires all months from January through
+the cutoff. An incomplete year is omitted; if the preceding comparable year
+is incomplete, the year-over-year fields are null. In YTD output,
+`period` identifies the inclusive end month, and `months_in_period` is the
+number of months summed. A date range must contain a row's entire reporting
+period, just as for annual output.
 
 ## Provenance and offline operation
 
