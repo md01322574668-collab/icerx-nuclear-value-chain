@@ -11,7 +11,7 @@ from eia_provider import PAGE, URL, Edition
 
 class Query(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    grain: Literal["monthly", "annual", "ytd"] = "monthly"
+    grain: Literal["monthly", "annual", "ytd", "rolling12"] = "monthly"
     limit: int = Field(12, ge=1, le=600)
     start: str | None = Field(None, pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
     end: str | None = Field(None, pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
@@ -30,7 +30,7 @@ class Query(BaseModel):
 class Provenance(BaseModel):
     table: str = PAGE
     source_url: str = URL
-    mode: Literal["live", "cache", "stale-cache", "offline-cache", "snapshot"]
+    mode: Literal["live", "cache", "stale-cache", "offline-cache", "snapshot", "frozen"]
     sha256: str
     fetched_at: datetime | None
     upstream_last_modified: str | None
@@ -51,13 +51,18 @@ class Observation(BaseModel):
 
 class GenerationReport(BaseModel):
     geography: Literal["United States"] = "United States"
-    grain: Literal["monthly", "annual", "ytd"]
+    grain: Literal["monthly", "annual", "ytd", "rolling12"]
     source: Provenance
     observations: list[Observation]
 
 
 def iso_month(stamp: str) -> str:
     return f"{stamp[:4]}-{stamp[4:]}"
+
+
+def shift_month(stamp: str, delta: int) -> str:
+    year, month = divmod(int(stamp[:4]) * 12 + int(stamp[4:]) - 1 + delta, 12)
+    return f"{year:04d}{month + 1:02d}"
 
 
 def observation(period: str, n: float, total: float, months: int,
@@ -86,6 +91,17 @@ def run_query(edition: Edition, query: Query) -> GenerationReport:
                 out.append(observation(iso_month(stamp), n, total, 1,
                                        values.get(("NUETPUS", prior)),
                                        observed.get(prior, (0, None))[1]))
+    elif query.grain == "rolling12":
+        buckets = {}
+        for stamp in joined:
+            months = [observed.get(shift_month(stamp, -offset)) for offset in range(12)]
+            if all(m is not None for m in months):
+                buckets[stamp] = (sum(m[0] for m in months if m),
+                                  sum(m[1] for m in months if m))
+        for stamp, (n, total) in buckets.items():
+            if start <= shift_month(stamp, -11) and stamp <= end:
+                prev_n, prev_total = buckets.get(shift_month(stamp, -12), (None, None))
+                out.append(observation(iso_month(stamp), n, total, 12, prev_n, prev_total))
     else:
         # All years use the same calendar-month cutoff, so a partial current
         # year is never compared to a full prior year. Date filters constrain

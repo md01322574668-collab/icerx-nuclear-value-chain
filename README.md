@@ -1,10 +1,14 @@
-# icerx · U.S. Nuclear Generation Monitor
+# icerx · U.S. Nuclear Generation Desk
 
-An installable CLI and a FastAPI service for comparing U.S. monthly, annual and year-to-date
-civil nuclear **net generation** with all-sector electricity generation.
-The service exposes the underlying observation vintage so a researcher can
-align recurring reports to the correct EIA download and audit revisions.
-It requires no EIA API key, registration, billing or database server.
+A no-key local research desk, installable CLI, and FastAPI service for comparing U.S.
+national civilian nuclear **net generation** with all-sector electricity generation.
+Start with a real, pinned EIA edition without an internet connection after install,
+or explicitly request the latest available data. Results distinguish output from
+share, avoid comparing a partial year with a complete year, and carry source provenance.
+
+[简体中文](docs/README.zh-CN.md) · [Data contract](DATA.md) · [Contributing](CONTRIBUTING.md)
+
+![Actual no-key research desk showing a frozen EIA edition, trailing-12-month chart, exact values and edition fingerprints](docs/assets/desk-frozen.png)
 
 ## Install and use
 
@@ -14,10 +18,19 @@ Linux, Python 3.11–3.13. From the repository root:
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install .
+uvicorn nuclear_api:app --host 127.0.0.1 --port 8000
+# Open http://127.0.0.1:8000/ to use the bundled edition.
+```
+
+In a second terminal with the environment active, use the same research queries via CLI or API:
+
+```sh
+nuclear-value-chain --frozen --ytd 3 --json
+nuclear-value-chain --frozen --rolling12 6
 nuclear-value-chain --years 5 --json
 nuclear-value-chain --ytd 3 --through-month 8 --json
 nuclear-value-chain --start 2024-01 --end 2024-12 --months 12 > nuclear-2024.csv
-uvicorn nuclear_api:app --host 127.0.0.1 --port 8000
+curl --fail-with-body 'http://127.0.0.1:8000/v1/frozen/generation?grain=rolling12&limit=6'
 curl --fail-with-body 'http://127.0.0.1:8000/v1/generation?grain=annual&limit=5'
 ```
 
@@ -25,7 +38,10 @@ The CLI still runs with `python -m nuclear_value_chain` after installing
 dependencies. JSON embeds provenance; in CSV mode stdout is pure CSV and
 provenance goes to stderr. Exit 2 means rejected input or unavailable data.
 The API provides interactive documentation at `/docs` and a schema at
-`/openapi.json`. `/health` checks the service process, not the upstream.
+`/openapi.json`. The desk starts on the bundled edition; “Request latest from EIA”
+may return a recent or last-known-good cache and shows the actual mode. Export
+CSV to analyze rows, or JSON to keep the full source metadata.
+`/health` checks the service process, not the upstream.
 Invalid queries return 422. If data are unavailable without a usable cache, the
 generation endpoint returns 503. A valid date range with no data returns an
 empty result and provenance.
@@ -62,9 +78,24 @@ is incomplete, the year-over-year fields are null. In YTD output,
 number of months summed. A date range must contain a row's entire reporting
 period, just as for annual output.
 
+## Rolling comparisons
+
+Use `--rolling12 6` (API: `grain=rolling12&limit=6`) for the six most recent
+complete trailing-12-month periods. Each row's period identifies its end month.
+The year-over-year comparator is the complete trailing period ending exactly
+12 months earlier. Windows missing any constituent month are omitted, not
+interpolated; missing comparators give null. Use rolling windows to smooth
+seasonality, not as independent samples or predictors. A date filter must
+contain the entire window to include its row.
+
 ## Provenance and offline operation
 
 - Upstream: [EIA Monthly Energy Review 7.2a](https://www.eia.gov/totalenergy/data/browser/?tbl=T07.02A).
+- The bundled edition packages the latest 120 paired months at acquisition
+  time (2016-09 through 2026-08 in this edition). `--frozen` and
+  `/v1/frozen/generation` never use the network or a disk cache. The bundled
+  subset and the original EIA download have separate SHA-256 fingerprints.
+  Resource files ship in the Python package; no Node build is required.
 - Validated responses are replaced atomically in an SQLite cache. It is fresh
   for six hours by default and can be used for up to seven days when the
   upstream returns an error or invalid data. In that case the response is
@@ -80,6 +111,11 @@ period, just as for annual output.
   conditions, supply disruptions or market prices. See [DATA.md](DATA.md).
 
 ## Development
+
+Maintainers can explicitly refresh the pinned edition with
+`python -m scripts.freeze_edition` after installing the project from source.
+Review the changed source date and hash before committing. This does not
+publish anything.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Source adapter, analytics, HTTP routes
 and CLI are separate modules. The package remains lightweight; no proprietary

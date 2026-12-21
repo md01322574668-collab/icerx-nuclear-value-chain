@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111a16">
+<meta name="description" content="Inspect and compare U.S. national nuclear net generation using auditable public EIA editions.">
+<title>ICERX / U.S. Generation Desk</title>
+<link rel="stylesheet" href="/desk/assets/desk.css">
+<script defer src="/desk/assets/desk.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to research desk</a>
+<header class="mast">
+  <div class="mast-inner">
+    <div class="identity"><span class="mark" aria-hidden="true">IX</span><div><strong>ICERX</strong><small>PUBLIC ENERGY DATA</small></div></div>
+    <nav aria-label="Resources"><a href="/docs">API reference</a><a href="https://www.eia.gov/totalenergy/data/browser/?tbl=T07.02A">EIA source ↗</a></nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <section class="intro" aria-labelledby="page-title">
+    <p class="eyebrow">RESEARCH DESK / 02 <span>·</span> UNITED STATES</p>
+    <div class="headline"><h1 id="page-title">U.S. nuclear generation</h1><span id="badge" class="pill">Loading edition</span></div>
+    <p>Compare nuclear output with the national electricity mix. Each result identifies its data edition and uses the same reporting periods for like-for-like comparisons.</p>
+  </section>
+  <div class="desk">
+    <section class="panel controls" aria-labelledby="controls-title">
+      <p class="eyebrow">01 / WORKSPACE</p>
+      <h2 id="controls-title">Set your comparison</h2>
+      <form id="query">
+        <label for="edition">Data edition</label>
+        <select id="edition">
+          <option value="frozen">Bundled EIA edition</option>
+          <option value="upstream">Request latest from EIA</option>
+        </select>
+        <p id="edition-hint" class="hint">The bundled edition is the default. It never contacts EIA.</p>
+        <label for="grain">Reporting period</label>
+        <select id="grain">
+          <option value="ytd">Same-month year to date</option>
+          <option value="monthly">Individual months</option>
+          <option value="annual">Full calendar years</option>
+          <option value="rolling12">Rolling 12 months</option>
+        </select>
+        <div id="cutoff-field">
+          <label for="cutoff">YTD cutoff</label>
+          <select id="cutoff">
+            <option value="">Latest joined month</option>
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <label for="limit">Maximum periods</label>
+        <input type="number" id="limit" min="1" max="120" step="1" value="6" required>
+        <button class="primary" type="submit">Update comparison</button>
+      </form>
+      <div class="scope"><h3>Scope</h3><p>National civilian net-generation statistics only. No facility, fuel, operational, procurement, or security data. This is not load, capacity, or a forecast.</p></div>
+    </section>
+    <section class="panel results" aria-labelledby="results-title">
+      <p class="eyebrow">02 / OBSERVATIONS</p>
+      <h2 id="results-title">Generation and share</h2>
+      <p id="status" role="status" aria-live="polite">Loading the bundled national edition…</p>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div id="results-content" hidden>
+        <dl class="summary">
+          <div><dt>Nuclear output</dt><dd id="nuclear">—</dd></div>
+          <div><dt>Share of national generation</dt><dd id="share">—</dd></div>
+          <div><dt>Year-over-year output change</dt><dd id="yoy">—</dd></div>
+        </dl>
+        <figure class="plot">
+          <div class="plot-top"><figcaption id="chart-caption">Nuclear output over time</figcaption>
+            <label for="metric">Metric <select id="metric"><option value="nuclear_twh">Nuclear TWh</option><option value="nuclear_share_pct">Nuclear share %</option></select></label></div>
+          <div id="chart"></div>
+        </figure>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Generation data table">
+          <table><caption>Exact values from this report, in chronological order</caption>
+            <thead><tr><th scope="col">Period</th><th scope="col">Months</th><th scope="col">Nuclear TWh</th><th scope="col">Total TWh</th><th scope="col">Share %</th><th scope="col">Output YoY %</th><th scope="col">Share YoY pp</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="exports"><button type="button" id="csv">Download CSV</button><button type="button" id="json">Download JSON + provenance</button></div>
+      </div>
+    </section>
+    <aside class="panel provenance" aria-labelledby="source-title">
+      <p class="eyebrow">03 / PROVENANCE</p>
+      <h2 id="source-title">Inspect this edition</h2>
+      <p>U.S. Energy Information Administration · Monthly Energy Review 7.2a</p>
+      <dl id="source">
+        <div><dt>Mode</dt><dd id="src-mode">—</dd></div>
+        <div><dt>Joined observation range</dt><dd id="src-range">—</dd></div>
+        <div><dt>Acquired UTC</dt><dd id="src-date">—</dd></div>
+        <div><dt>Upstream Last-Modified</dt><dd id="src-modified">—</dd></div>
+      </dl>
+      <details><summary>Show edition fingerprints</summary>
+        <p id="hash-label">Report input · SHA-256</p><code id="src-hash">—</code>
+        <div id="upstream-digest" hidden><p>Original upstream CSV · SHA-256</p><code id="src-upstream-hash">—</code></div>
+      </details>
+      <p class="fine">EIA data can be revised. Acquisition time is not the observation month. Missing points are not estimated; reported shares divide paired totals.</p>
+    </aside>
+  </div>
+  <footer><span>ICERX / RESEARCH DESK</span><span>Official public statistics only · MIT-licensed code</span></footer>
+</main>
+</body></html>
