@@ -26,3 +26,10 @@ data integrations.
   the live public source. Do not make pull-request checks depend on that service.
 - Update CHANGELOG.md for user-visible changes. Keep data units and CLI/API
   compatibility within the current major version.
+
+## Contribution licensing
+By submitting new contributions for inclusion, you license only material
+you have the right to license under the project's [MITNC-1.0](LICENSE)
+terms. Disclose third-party material and keep its required notices; do not
+relicense upstream code or data without rights holder authorization.
+This applies to new submissions, not previous contributions retroactively.

@@ -1,5 +1,7 @@
 # icerx · U.S. Nuclear Generation Desk
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 A no-key local research desk, installable CLI, and FastAPI service for comparing U.S.
 national civilian nuclear **net generation** with all-sector electricity generation.
 Start with a real, pinned EIA edition without an internet connection after install,
@@ -121,4 +123,20 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Source adapter, analytics, HTTP routes
 and CLI are separate modules. The package remains lightweight; no proprietary
 runtime, background scheduler, telemetry, or paid API is required.
 
-Maintainer: **Charlotte Taylor** · source code released under the MIT License.
+Maintainer: **Charlotte Taylor** · source code available under MITNC-1.0.
+
+## License
+
+Project-owned source and documentation distributed from this branch are
+licensed under [MIT + No Claude (MITNC-1.0)](LICENSE)
+(`LicenseRef-MITNC-1.0`), effective 2026-12-22. The
+[official upstream text](https://github.com/the-shop/mitnc/blob/c60939f0d38bcd3368c16680de33d2cf96adb87a/LICENSE) is used unchanged except
+for the existing copyright holder. This is a **source-available** license,
+not an OSI-approved open-source license.
+
+Previously distributed MIT-licensed versions retain their original terms and
+rights; this change does not revoke those grants or alter old tags or release
+artifacts. Third-party code, dependency notices, external data and their
+applicable licenses or terms remain unchanged. See [DATA.md](DATA.md).
+Independent users' choice of tools is governed by Section 2(c) of the
+license; this is not a blanket prohibition on independent tool use.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Adopt MITNC-1.0 for project-owned work; preserve earlier MIT grants and third-party terms.
+
 ## v1.2.0
 
 - Add a build-free, no-key national generation workbench for chart/table review,

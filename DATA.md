@@ -29,7 +29,7 @@ The reported range is the extent of joined records, not the full-source range.
 
 EIA's [Copyrights and Reuse](https://www.eia.gov/about/copyrights_reuse.php)
 permits redistribution of its public-domain data with source attribution.
-The EIA logo is not used. The repository's MIT license applies to project code,
+The EIA logo is not used. The repository's MITNC-1.0 license applies to project code,
 not to the agency or any external data terms.
 
 The service deliberately uses nationwide public grid statistics only.
