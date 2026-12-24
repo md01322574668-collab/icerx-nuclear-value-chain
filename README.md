@@ -1,4 +1,4 @@
-# icerx · U.S. Nuclear Generation Desk
+# icerx · U.S. Nuclear Generation Desk | 美国民用核能发电与核电数据研究
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
